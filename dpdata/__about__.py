@@ -1,1 +1,3 @@
-__version__ = 'unknown'
+from __future__ import annotations
+
+__version__ = "unknown"

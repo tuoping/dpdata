@@ -6,25 +6,35 @@
 Welcome to dpdata's documentation!
 ==================================
 
+dpdata is a Python package for manipulating atomistic data of software in computational science.
+
+If you use this software, please cite the following paper:
+
+-  Jinzhe Zeng, Xingliang Peng, Yong-Bin Zhuang, Haidi Wang, Fengbo
+   Yuan, Duo Zhang, Renxi Liu, Yingze Wang, Ping Tuo, Yuzhi Zhang,
+   Yixiao Chen, Yifan Li, Cao Thang Nguyen, Jiameng Huang, Anyang Peng,
+   Marián Rynik, Wei-Hong Xu, Zezhong Zhang, Xu-Yuan Zhou, Tao Chen,
+   Jiahao Fan, Wanrun Jiang, Bowen Li, Denan Li, Haoxi Li, Wenshuo
+   Liang, Ruihao Liao, Liping Liu, Chenxing Luo, Logan Ward, Kaiwei Wan,
+   Junjie Wang, Pan Xiang, Chengqian Zhang, Jinchao Zhang, Rui Zhou,
+   Jia-Xin Zhu, Linfeng Zhang, Han Wang, dpdata: A Scalable Python
+   Toolkit for Atomistic Machine Learning Data Sets, *J. Chem. Inf.
+   Model.*, 2025.
+
 .. toctree::
    :maxdepth: 2
    :caption: Contents:
 
-
-.. mdinclude:: ../README.md
-
-
-API documentation
-=================
-
-.. automodule:: dpdata
-
-.. autoclass:: System
-    :members: __init__, __getitem__, get_nframes, get_natoms, sub_system, append, apply_pbc, to_lammps_lmp, to_vasp_poscar
-
-.. autoclass:: LabeledSystem
-    :members: __init__, sub_system, to_deepmd_raw, to_deepmd_npy
-
+   installation
+   systems/index
+   try_dpdata
+   cli
+   formats
+   drivers
+   minimizers
+   plugin
+   api/api
+   credits
 
 Indices and tables
 ==================

@@ -20,4 +20,17 @@ dist
 dpdata.egg-info
 _version.py
 !tests/cp2k/aimd/cp2k.log
+!tests/cp2k/restart_aimd/ch4.log
 __pycache__
+docs/_build
+docs/formats.csv
+docs/drivers.csv
+docs/minimizers.csv
+docs/api/
+docs/formats/
+.DS_Store
+# Test artifacts
+tests/data_*.h5
+tests/data_*/
+tests/tmp.*
+tests/.coverage

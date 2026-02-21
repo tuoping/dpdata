@@ -1,16 +1,44 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 import numpy as np
 
+from dpdata.utils import open_file
 
-hartree2ev = 27.211386018
-bohr2ang = 0.52917721067
+if TYPE_CHECKING:
+    from dpdata.utils import FileType
 
-length_convert = bohr2ang
-energy_convert = hartree2ev
-force_convert = energy_convert / length_convert
+from ..periodic_table import ELEMENTS
+from ..unit import EnergyConversion, ForceConversion, LengthConversion
 
-symbols = ['X', 'H', 'He', 'Li', 'Be', 'B', 'C', 'N', 'O', 'F', 'Ne', 'Na', 'Mg', 'Al', 'Si', 'P', 'S', 'Cl', 'Ar', 'K', 'Ca', 'Sc', 'Ti', 'V', 'Cr', 'Mn', 'Fe', 'Co', 'Ni', 'Cu', 'Zn', 'Ga', 'Ge', 'As', 'Se', 'Br', 'Kr', 'Rb', 'Sr', 'Y', 'Zr', 'Nb', 'Mo', 'Tc', 'Ru', 'Rh', 'Pd', 'Ag', 'Cd', 'In', 'Sn', 'Sb', 'Te', 'I', 'Xe', 'Cs', 'Ba', 'La', 'Ce', 'Pr', 'Nd', 'Pm', 'Sm', 'Eu', 'Gd', 'Tb', 'Dy', 'Ho', 'Er', 'Tm', 'Yb', 'Lu', 'Hf', 'Ta', 'W', 'Re', 'Os', 'Ir', 'Pt', 'Au', 'Hg', 'Tl', 'Pb', 'Bi', 'Po', 'At', 'Rn', 'Fr', 'Ra', 'Ac', 'Th', 'Pa', 'U', 'Np', 'Pu', 'Am', 'Cm', 'Bk', 'Cf', 'Es', 'Fm', 'Md', 'No', 'Lr', 'Rf', 'Db', 'Sg', 'Bh', 'Hs', 'Mt', 'Ds', 'Rg', 'Cn', 'Nh', 'Fl', 'Mc', 'Lv', 'Ts', 'Og']
+length_convert = LengthConversion("bohr", "angstrom").value()
+energy_convert = EnergyConversion("hartree", "eV").value()
+force_convert = ForceConversion("hartree/bohr", "eV/angstrom").value()
 
-def to_system_data(file_name, md=False):
+symbols = ["X"] + ELEMENTS
+
+
+def to_system_data(file_name: FileType, md=False):
+    """Read Gaussian log file.
+
+    Parameters
+    ----------
+    file_name : str
+        file name
+    md : bool, default False
+        whether to read multiple frames
+
+    Returns
+    -------
+    data : dict
+        system data
+
+    Raises
+    ------
+    RuntimeError
+        if the input orientation is not found
+    """
     data = {}
     # read from log lines
     flag = 0
@@ -18,56 +46,91 @@ def to_system_data(file_name, md=False):
     coords_t = []
     atom_symbols = []
     forces_t = []
+    cells_t = []
+    nopbc = True
+    coords = None
 
-    with open(file_name) as fp:
+    with open_file(file_name) as fp:
         for line in fp:
             if line.startswith(" SCF Done"):
                 # energies
                 energy = float(line.split()[4])
-            elif line.startswith(" Center     Atomic                   Forces (Hartrees/Bohr)"):
+            elif line.startswith(
+                " Center     Atomic                   Forces (Hartrees/Bohr)"
+            ):
                 flag = 1
                 forces = []
-            elif line.startswith("                          Input orientation:") or line.startswith("                         Z-Matrix orientation:"):
+            elif line.startswith(
+                "                          Input orientation:"
+            ) or line.startswith("                         Z-Matrix orientation:"):
                 flag = 5
                 coords = []
                 atom_symbols = []
+                cells = []
 
             if 1 <= flag <= 3 or 5 <= flag <= 9:
                 flag += 1
             elif flag == 4:
                 # forces
                 if line.startswith(" -------"):
+                    if coords is None:
+                        raise RuntimeError(
+                            "Input orientation is not found. Using Gaussian keyword "
+                            "`Geom=PrintInputOrient` to always print the input orientation. "
+                            "See https://gaussian.com/geom/ for more details."
+                        )
                     forces_t.append(forces)
                     energy_t.append(energy)
                     coords_t.append(coords)
+                    if cells:
+                        nopbc = False
+                        cells_t.append(cells)
+                    else:
+                        cells_t.append(
+                            [[100.0, 0.0, 0.0], [0.0, 100.0, 0.0], [0.0, 0.0, 100.0]]
+                        )
                     flag = 0
+                    coords = None
                 else:
                     s = line.split()
-                    forces.append([float(x) for x in s[2:5]])
+                    if line[14:16] == "-2":
+                        # PBC
+                        pass
+                    else:
+                        forces.append(
+                            [float(line[23:38]), float(line[38:53]), float(line[53:68])]
+                        )
             elif flag == 10:
                 # atom_symbols and coords
                 if line.startswith(" -------"):
                     flag = 0
                 else:
                     s = line.split()
-                    coords.append([float(x) for x in s[3:6]])
-                    atom_symbols.append(symbols[int(s[1])])
+                    if int(s[1]) == -2:
+                        # PBC cells, see https://gaussian.com/pbc/
+                        cells.append([float(x) for x in s[3:6]])
+                    else:
+                        coords.append([float(x) for x in s[3:6]])
+                        atom_symbols.append(symbols[int(s[1])])
 
-    assert(coords_t), "cannot find coords"
-    assert(energy_t), "cannot find energies"
-    assert(forces_t), "cannot find forces"
+    assert coords_t, "cannot find coords"
+    assert energy_t, "cannot find energies"
+    assert forces_t, "cannot find forces"
 
-    atom_names, data['atom_types'], atom_numbs = np.unique(atom_symbols, return_inverse=True, return_counts=True)
-    data['atom_names'] = list(atom_names)
-    data['atom_numbs'] = list(atom_numbs)
+    atom_names, data["atom_types"], atom_numbs = np.unique(
+        atom_symbols, return_inverse=True, return_counts=True
+    )
+    data["atom_names"] = list(atom_names)
+    data["atom_numbs"] = list(atom_numbs)
     if not md:
         forces_t = forces_t[-1:]
         energy_t = energy_t[-1:]
         coords_t = coords_t[-1:]
-    data['forces'] = np.array(forces_t) * force_convert
-    data['energies'] = np.array(energy_t) * energy_convert
-    data['coords'] = np.array(coords_t)
-    data['orig'] = np.array([0, 0, 0])
-    data['cells'] = np.array([[[100., 0., 0.], [0., 100., 0.], [0., 0., 100.]] for _ in energy_t])
-    data['nopbc'] = True
+        cells_t = cells_t[-1:]
+    data["forces"] = np.array(forces_t) * force_convert
+    data["energies"] = np.array(energy_t) * energy_convert
+    data["coords"] = np.array(coords_t)
+    data["orig"] = np.array([0, 0, 0])
+    data["cells"] = np.array(cells_t)
+    data["nopbc"] = nopbc
     return data

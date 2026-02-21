@@ -1,0 +1,8 @@
+name: dpdata
+channels:
+  - conda-forge
+dependencies:
+  - python <3.13
+  - jupyterlite-xeus
+  - pip:
+    - ..[docs]
