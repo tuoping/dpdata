@@ -217,6 +217,7 @@ class System:
         """
         if not isinstance(self.data, dict):
             raise DataError("data is not a dict!")
+        print(self.get_nframes())
         for dd in self.DTYPES:
             dd.check(self)
         if sum(self.get_atom_numbs()) != self.get_natoms():
@@ -1230,6 +1231,7 @@ class LabeledSystem(System):
                     self.append(LabeledSystem(data=dd))
             else:
                 self.data = {**self.data, **data}
+                print(file_name)
                 self.check_data()
             if hasattr(fmtobj.from_labeled_system, "post_func"):
                 for post_f in fmtobj.from_labeled_system.post_func:  # type: ignore

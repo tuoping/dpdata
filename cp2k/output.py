@@ -306,15 +306,18 @@ class Cp2kSystems:
         atom_numbs = []
 
         GPa = PressureConversion("eV/angstrom^3", "GPa").value()
+        Bar = PressureConversion("eV/angstrom^3", "bar").value()
         if stress:
             stress = np.array(stress)
             stress = stress.astype("float64")
             stress = stress[np.newaxis, :, :]
             # stress to virial conversion, default unit in cp2k is GPa
             # note the stress is virial = stress * volume
-            virial = stress * np.linalg.det(self.cell) / GPa
+            virial = stress * np.linalg.det(self.cell) / Bar
             virial = virial.squeeze()
         else:
+            print(stress)
+            raise Exception("Stress not read")
             virial = None
         for ii in element_dict.keys():
             atom_numbs.append(element_dict[ii][1])
@@ -387,6 +390,7 @@ def get_frames(fname):
     eV = EnergyConversion("hartree", "eV").value()
     angstrom = LengthConversion("bohr", "angstrom").value()
     GPa = PressureConversion("eV/angstrom^3", "GPa").value()
+    Bar = PressureConversion("eV/angstrom^3", "bar").value()
     atom_symbol_idx_list = []
     atom_symbol_list = []
     cell = []
@@ -441,7 +445,7 @@ def get_frames(fname):
                     else:
                         force.append(ii.split()[3:6])
             # add reading stress tensor
-            if "STRESS TENSOR [GPa" in ii:
+            if "STRESS| Analytical stress tensor [bar]" in ii:
                 stress_flag = True
                 stress_idx = idx
             if stress_flag:
@@ -479,8 +483,10 @@ def get_frames(fname):
         stress = stress[np.newaxis, :, :]
         # stress to virial conversion, default unit in cp2k is GPa
         # note the stress is virial = stress * volume
-        virial = stress * np.linalg.det(cell[0]) / GPa
+        virial = stress * np.linalg.det(cell[0]) / Bar
     else:
+        print(stress)
+        raise Exception("Stress not read")
         virial = None
 
     # force unit conversion, default unit in cp2k is hartree/bohr

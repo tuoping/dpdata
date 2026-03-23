@@ -45,6 +45,8 @@ class CP2KOutputFormat(Format):
             ) = dpdata.cp2k.output.get_frames(file_name)
             if tmp_virial is not None:
                 data["virials"] = tmp_virial
+            else:
+                raise Exception("Virial not read")
             return data
         # TODO: in the future, we should add exact error type here
         # TODO: when pattern match is failed
